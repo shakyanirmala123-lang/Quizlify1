@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Teacher Question Manager</title>
+
+  <style>
+    :root {
+      font-family: Arial, Helvetica, sans-serif;
+      color: #172033;
+      background: #edf2f9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      display: grid;
+      place-items: center;
+      background: #edf2f9;
+    }
+
+    main {
+      width: min(100%, 760px);
+      padding: 30px;
+      border: 1px solid #d8e0ec;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 12px 40px rgba(23, 32, 51, .1);
+    }
+
+    h1 { margin-top: 0; }
+
+    label {
+      display: block;
+      margin: 16px 0 7px;
+      font-weight: 700;
+    }
+
+    input, select, button { font: inherit; }
+
+    input, select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid #9aa9bf;
+      border-radius: 9px;
+      background: #fff;
+      color: #172033;
+    }
+
+    input:focus, select:focus, button:focus-visible {
+      outline: 3px solid #8eb1ff;
+      outline-offset: 2px;
+    }
+
+    button { cursor: pointer; }
+
+    .primary {
+      min-height: 44px;
+      margin-top: 18px;
+      padding: 10px 17px;
+      border: 0;
+      border-radius: 9px;
+      background: #2454d6;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .primary:hover { background: #193fa8; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .toolbar a {
+      display: inline-block;
+      padding: 10px 14px;
+      border-radius: 9px;
+      background: #46546a;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .question-card {
+      padding: 14px 0;
+      border-bottom: 1px solid #d8e0ec;
+    }
+
+    .question-card p {
+      margin: 6px 0;
+      line-height: 1.5;
+    }
+
+    .delete {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border: 1px solid #b42318;
+      border-radius: 8px;
+      background: #fff;
+      color: #b42318;
+      font-weight: 700;
+    }
+
+    .message {
+      min-height: 24px;
+      color: #2454d6;
+    }
+
+    .choices {
+      margin: 8px 0;
+      padding-left: 24px;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 14px; }
+      main { padding: 21px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Teacher Question Manager</h1>
+    <p>
+      Add questions for the quiz. Choose the genre and difficulty, enter four
+      choices, and mark the correct choice.
+    </p>
+
+    <div class="toolbar">
+      <a href="Questions.html">Open quiz engine</a>
+      <a href="index_updated%20(1).html#top">Back to home</a>
+    </div>
+
+    <form id="question-form">
+      <label for="question">Question</label>
+      <input
+        id="question"
+        maxlength="240"
+        required
+        placeholder="Type the question"
+      >
+
+      <label for="genre">Genre</label>
+      <select id="genre" required>
+        <option value="Geography">Geography</option>
+        <option value="History">History</option>
+        <option value="Science">Science</option>
+        <option value="Maths">Maths</option>
+      </select>
+
+      <label for="difficulty">Difficulty</label>
+      <select id="difficulty" required>
+        <option value="Easy">Easy</option>
+        <option value="Hard">Hard</option>
+      </select>
+
+      <label for="choice-a">Choice A</label>
+      <input id="choice-a" maxlength="160" required>
+
+      <label for="choice-b">Choice B</label>
+      <input id="choice-b" maxlength="160" required>
+
+      <label for="choice-c">Choice C</label>
+      <input id="choice-c" maxlength="160" required>
+
+      <label for="choice-d">Choice D</label>
+      <input id="choice-d" maxlength="160" required>
+
+      <label for="correct-answer">Correct choice</label>
+      <select id="correct-answer" required>
+        <option value="0">A</option>
+        <option value="1">B</option>
+        <option value="2">C</option>
+        <option value="3">D</option>
+      </select>
+
+      <button class="primary" type="submit">Add question</button>
+    </form>
+
+    <p id="message" class="message" role="status"></p>
+    <h2>Questions you added</h2>
+    <div id="question-list"></div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const STORAGE_KEY = "quickQuizTeacherQuestions";
+    const form = document.getElementById("question-form");
+    const message = document.getElementById("message");
+    const questionList = document.getElementById("question-list");
+
+    function getQuestions() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+        if (!Array.isArray(saved)) {
+          return [];
+        }
+
+        return saved.filter((item) =>
+          item &&
+          typeof item.id === "string" &&
+          typeof item.question === "string" &&
+          Array.isArray(item.options) &&
+          item.options.length === 4 &&
+          Number.isInteger(item.answer) &&
+          item.answer >= 0 &&
+          item.answer < 4
+        );
+      } catch {
+        return [];
+      }
+    }
+
+    function saveQuestions(questions) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(questions));
+    }
+
+    function renderQuestions() {
+      const questions = getQuestions();
+      questionList.replaceChildren();
+
+      if (questions.length === 0) {
+        const empty = document.createElement("p");
+        empty.textContent = "No teacher-added questions yet.";
+        questionList.appendChild(empty);
+        return;
+      }
+
+      questions.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "question-card";
+
+        const title = document.createElement("strong");
+        title.textContent = item.question;
+
+        const details = document.createElement("p");
+        details.textContent = item.genre + " · " + item.difficulty;
+
+        const choices = document.createElement("ol");
+        choices.className = "choices";
+
+        item.options.forEach((choice, index) => {
+          const li = document.createElement("li");
+
+          if (index === item.answer) {
+            li.textContent = choice + " (correct answer)";
+          } else {
+            li.textContent = choice;
+          }
+
+          choices.appendChild(li);
+        });
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "delete";
+        remove.textContent = "Delete question";
+        remove.addEventListener("click", () => deleteQuestion(item.id));
+
+        card.append(title, details, choices, remove);
+        questionList.appendChild(card);
+      });
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const question = document.getElementById("question").value.trim();
+
+      const options = [
+        document.getElementById("choice-a").value.trim(),
+        document.getElementById("choice-b").value.trim(),
+        document.getElementById("choice-c").value.trim(),
+        document.getElementById("choice-d").value.trim()
+      ];
+
+      if (!question || options.some((choice) => !choice)) {
+        message.textContent = "Fill in the question and all four choices.";
+        return;
+      }
+
+      const newQuestion = {
+        id: Date.now().toString(36) + "-" +
+          Math.random().toString(36).slice(2),
+        genre: document.getElementById("genre").value,
+        difficulty: document.getElementById("difficulty").value,
+        question: question,
+        options: options,
+        answer: Number(
+          document.getElementById("correct-answer").value
+        )
+      };
+
+      try {
+        const questions = getQuestions();
+        questions.push(newQuestion);
+        saveQuestions(questions);
+        form.reset();
+        message.textContent =
+          "Question added. It is available in the quiz engine.";
+        renderQuestions();
+      } catch {
+        message.textContent =
+          "Could not save the question. Browser storage may be unavailable.";
+      }
+    });
+
+    function deleteQuestion(id) {
+      try {
+        const remaining = getQuestions().filter(
+          (item) => item.id !== id
+        );
+
+        saveQuestions(remaining);
+        message.textContent = "Question deleted.";
+        renderQuestions();
+      } catch {
+        message.textContent =
+          "Could not delete the question. Browser storage may be unavailable.";
+      }
+    }
+
+    renderQuestions();
+  </script>
+</body>
+</html>
